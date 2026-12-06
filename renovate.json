@@ -25,6 +25,11 @@
 
   "packageRules": [
     {
+      "description": "Playwright cannot install browsers on ubuntu-26.04 yet, keep CI on 24.04",
+      "matchDatasources": ["github-runners"],
+      "enabled": false
+    },
+    {
       "matchUpdateTypes": ["patch"],
       "matchCurrentVersion": "!/^0/",
       "automerge": true,
