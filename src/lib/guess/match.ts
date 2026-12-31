@@ -1,15 +1,15 @@
-import { normalizeArtist, normalizeTitle } from "./normalize";
+import { normalizeTitle } from "./normalize";
 import type { DailyChallenge, SongListEntry } from "../../types";
 
 export interface GuessResult {
   correct: boolean;
-  artistMatch: boolean;
   gameMatch: boolean;
+  game?: string; // the guessed song's game
 }
 
 /**
  * Check if a guess (always a song title from the list) matches the answer.
- * Returns enriched result with artist/game match info.
+ * Also says whether the guessed song is from the answer's game.
  */
 export function checkGuess(
   rawGuess: string,
@@ -20,7 +20,7 @@ export function checkGuess(
 
   // Decode obfuscated answer and aliases at match time
   const decoded = atob(challenge.answerObfuscated);
-  const [answerTitle, answerArtist] = decoded.split("|");
+  const [answerTitle] = decoded.split("|");
   const answerGame = challenge.game ?? "";
   const aliases = challenge.aliasesObfuscated.map((a) => atob(a));
   const candidates = [answerTitle, ...aliases].map(normalizeTitle);
@@ -32,15 +32,11 @@ export function checkGuess(
     (s) => normalizeTitle(s.title) === normalized,
   );
 
-  const artistMatch = guessedEntry
-    ? normalizeArtist(guessedEntry.artist) === normalizeArtist(answerArtist)
-    : false;
-
   const gameMatch = guessedEntry
     ? guessedEntry.game === answerGame
     : false;
 
-  return { correct, artistMatch, gameMatch };
+  return { correct, gameMatch, game: guessedEntry?.game };
 }
 
 /**

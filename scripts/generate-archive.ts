@@ -24,7 +24,7 @@ const PLACEHOLDER_1: DailyChallenge = {
     track: "guitar_expert",
     clipStartMs: 0,
     clipEndMs: 5000,
-    tempos: [{ timeMs: 0, bpm: 120 }],
+    beats: Array.from({ length: 10 }, (_, i) => ({ timeMs: i * 500, downbeat: i % 4 === 0 })),
     // Simple ascending then descending riff at 120 BPM (500ms per beat)
     notes: [
       { timeMs: 0,    lane: 0, lengthMs: 100 },

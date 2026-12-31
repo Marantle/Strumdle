@@ -1,7 +1,9 @@
 [
-  { "title": "Mock Song 1", "artist": "Mock Artist 1", "game": "Test Game" },
-  { "title": "Mock Song 2", "artist": "Mock Artist 2", "game": "Test Game" },
-  { "title": "Mock Song 3", "artist": "Mock Artist 3", "game": "Test Game" },
-  { "title": "Mock Song 4", "artist": "Mock Artist 4", "game": "Test Game" },
-  { "title": "Mock Song 5", "artist": "Mock Artist 5", "game": "Test Game" }
+  { "title": "Mock Song 1", "artist": "Mock Artist 1", "game": "Guitar Hero" },
+  { "title": "Mock Song 2", "artist": "Mock Artist 2", "game": "Guitar Hero II" },
+  { "title": "Mock Song 3", "artist": "Mock Artist 3", "game": "Guitar Hero III" },
+  { "title": "Mock Song 4", "artist": "Mock Artist 4", "game": "Guitar Hero: World Tour" },
+  { "title": "Mock Song 5", "artist": "Mock Artist 5", "game": "Guitar Hero 5" },
+  { "title": "Mock Song 6", "artist": "Mock Artist 1", "game": "Guitar Hero" },
+  { "title": "Mock Song 7", "artist": "Mock Artist 7", "game": "Guitar Hero III" }
 ]

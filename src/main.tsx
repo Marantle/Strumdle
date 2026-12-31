@@ -15,6 +15,24 @@ const songList = songListData as SongListEntry[];
 const archive = archiveData as Record<string, DailyChallenge>;
 const latestChallengeNumber = todayChallenge.challengeNumber;
 
+// Today's puzzle is baked into the bundle, so a new day is a new build. A phone
+// resumes the installed app without loading anything, so look for a new build
+// every time the app comes back to the front. The worker uses skipWaiting and
+// clientsClaim, so a new one takes over at once; reload then to run the new
+// build. The very first install also fires controllerchange, skip that one.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").then((registration) => {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") registration.update();
+    });
+  });
+  let hadController = navigator.serviceWorker.controller !== null;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController) location.reload();
+    hadController = true;
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>

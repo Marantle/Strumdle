@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import ChartHighway from "./components/ChartHighway";
+import GameStrip from "./components/GameStrip";
 import GuessInput from "./components/GuessInput";
 import GuessList from "./components/GuessList";
 import type { GuessEntry } from "./components/GuessList";
@@ -9,6 +10,7 @@ import WhatsNewModal from "./components/WhatsNewModal";
 import AudioControls from "./components/AudioControls";
 import { Button } from "./components/ui/button";
 import { checkGuess, revealAnswer } from "./lib/guess/match";
+import { buildGameHint } from "./lib/guess/games";
 import { audioManager } from "./lib/audio/audioManager";
 import { useChallengeContext } from "./context/ChallengeContext";
 import type { DailyChallenge, DailyResult, SongListEntry, GameState } from "./types";
@@ -44,16 +46,28 @@ function reportStats(date: string, solved: boolean, attempts: number) {
   }).catch(() => {}); // fire-and-forget
 }
 
+const HINTS_KEY = "strumdle-hints";
+
+const SKIPPED: GuessEntry = { text: "-", gameMatch: false };
+
+function makeEntry(
+  text: string,
+  challenge: DailyChallenge,
+  songList: SongListEntry[],
+): { entry: GuessEntry; correct: boolean } {
+  const { correct, ...match } = checkGuess(text, challenge, songList);
+  return { entry: { text, ...match }, correct };
+}
+
 function hydrateGuesses(
   titles: string[],
   challenge: DailyChallenge,
   songList: SongListEntry[],
 ): GuessEntry[] {
-  return titles.map((raw) => {
-    const text = raw === "—" ? "-" : raw;
-    const result = checkGuess(text, challenge, songList);
-    return { text, artistMatch: result.artistMatch, gameMatch: result.gameMatch };
-  });
+  // Older saves wrote skips as an em dash
+  return titles.map((text) =>
+    text === SKIPPED.text || text === "—" ? SKIPPED : makeEntry(text, challenge, songList).entry,
+  );
 }
 
 function getInitialState(
@@ -171,7 +185,7 @@ export default function App() {
   }, [isFinished]);
 
   const handleSkip = useCallback(() => {
-    const newGuesses = [...guesses, { text: "-", artistMatch: false, gameMatch: false }];
+    const newGuesses = [...guesses, SKIPPED];
     setGuesses(newGuesses);
     if (newGuesses.length >= challenge.maxGuesses) {
       setGameState("done");
@@ -185,16 +199,11 @@ export default function App() {
 
   const handleGuess = useCallback(
     (guess: string) => {
-      const result = checkGuess(guess, challenge, songList);
-      const entry: GuessEntry = {
-        text: guess,
-        artistMatch: result.artistMatch,
-        gameMatch: result.gameMatch,
-      };
+      const { entry, correct } = makeEntry(guess, challenge, songList);
       const newGuesses = [...guesses, entry];
       setGuesses(newGuesses);
 
-      if (result.correct) {
+      if (correct) {
         setSolved(true);
         setSolvedOnAttempt(newGuesses.length);
         setGameState("done");
@@ -214,29 +223,44 @@ export default function App() {
 
   const answer = isFinished ? revealAnswer(challenge) : null;
 
+  const gameHint = useMemo(() => buildGameHint(guesses), [guesses]);
+  const [hintsOn, setHintsOn] = useState(() => localStorage.getItem(HINTS_KEY) !== "off");
+  const handleHintsChange = useCallback((on: boolean) => {
+    setHintsOn(on);
+    localStorage.setItem(HINTS_KEY, on ? "on" : "off");
+  }, []);
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center px-4 py-8 gap-6">
       {/* Header */}
-      <div className="text-center">
-        <h1 className="text-2xl font-bold tracking-tight">Strumdle</h1>
-        <p className="text-sm text-muted-foreground">
-          #{challenge.challengeNumber} &nbsp; Guess the song from the chart
+      <header className="flex w-full max-w-md items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight">
+            Strum<span className="text-violet-400">dle</span>
+          </h1>
+          <p className="text-sm text-muted-foreground">Guess the song from the chart</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {!isInstalled && installPromptEvent && (
+            <Button variant="outline" size="sm" onClick={handleInstall}>
+              Install App
+            </Button>
+          )}
+          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-sm text-muted-foreground">
+            #{challenge.challengeNumber}
+          </span>
+        </div>
+      </header>
+      {challenge.challengeNumber === 1 && (
+        <p className="-mt-4 text-xs font-medium text-amber-500">
+          Happy to see you! This is a dev/test riff. The real challenges start at #2.
         </p>
-        {challenge.challengeNumber === 1 && (
-          <p className="text-xs font-medium text-amber-500 mt-1">
-            Happy to see you! This is a dev/test riff. The real challenges start at #2.
-          </p>
-        )}
-        {!isInstalled && installPromptEvent && (
-          <Button className="mt-3" variant="outline" size="sm" onClick={handleInstall}>
-            Install App
-          </Button>
-        )}
-      </div>
+      )}
 
       {/* Highway */}
       <ChartHighway
         notes={visibleNotes}
+        beats={challenge.clip.beats}
         clipDurationMs={visibleDurationMs}
         songStartMs={challenge.clipSongStartMs ?? 0}
         playing={isPlaying}
@@ -245,7 +269,17 @@ export default function App() {
       />
 
       {/* Audio Controls */}
-      <AudioControls disabled={isPlaying} />
+      <AudioControls disabled={isPlaying}>
+        <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={hintsOn}
+            onChange={(e) => handleHintsChange(e.target.checked)}
+            className="size-3.5 accent-blue-400"
+          />
+          Hints
+        </label>
+      </AudioControls>
 
       {/* Play / Stop / Replay button */}
       {isPlaying ? (
@@ -259,22 +293,25 @@ export default function App() {
           </Button>
           {showExtension && (
             <span className="absolute -right-14 top-1/2 -translate-y-1/2 text-sm font-medium text-emerald-400 animate-pulse">
-              +2s
+              +{EXTENSION_PER_GUESS_MS / 1000}s
             </span>
           )}
         </div>
       )}
 
-      {/* Guess input */}
-      <GuessInput
-        onGuess={handleGuess}
-        onSkip={handleSkip}
-        disabled={!canGuess || isPlaying || isFinished}
-        attemptsLeft={challenge.maxGuesses - guesses.length}
-      />
+      <div className="flex w-full max-w-md flex-col gap-3">
+        <GuessInput
+          onGuess={handleGuess}
+          onSkip={handleSkip}
+          disabled={!canGuess || isPlaying || isFinished}
+          attemptsLeft={challenge.maxGuesses - guesses.length}
+          guessed={guessTitles}
+        />
 
-      {/* Previous guesses */}
-      <GuessList guesses={guesses} maxGuesses={challenge.maxGuesses} solved={solved} />
+        {hintsOn && !solved && <GameStrip hint={gameHint} />}
+
+        <GuessList guesses={guesses} maxGuesses={challenge.maxGuesses} solved={solved} showGame={hintsOn} />
+      </div>
 
       {/* View Results button (when modal is closed but game is finished) */}
       {isFinished && answer && !modalOpen && (

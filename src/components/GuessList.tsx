@@ -1,16 +1,17 @@
-export interface GuessEntry {
-  text: string;
-  artistMatch: boolean;
-  gameMatch: boolean;
-}
+import { shortGame } from "../lib/guess/games";
+import type { GuessResult } from "../lib/guess/match";
+import { cn } from "../lib/utils";
+
+export type GuessEntry = { text: string } & Omit<GuessResult, "correct">;
 
 interface GuessListProps {
   guesses: GuessEntry[];
   maxGuesses: number;
   solved: boolean;
+  showGame: boolean;
 }
 
-export default function GuessList({ guesses, maxGuesses, solved }: GuessListProps) {
+export default function GuessList({ guesses, maxGuesses, solved, showGame }: GuessListProps) {
   if (guesses.length === 0) return null;
 
   return (
@@ -31,40 +32,24 @@ export default function GuessList({ guesses, maxGuesses, solved }: GuessListProp
             <span className={isCorrect ? "text-green-500 font-medium" : "text-destructive"}>
               {guess.text}
             </span>
-            <span className="flex items-center gap-1 ml-auto">
-              {!isCorrect && guess.artistMatch && (
-                <span
-                  className="inline-flex items-center gap-1 text-xs text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded"
-                  title="Same artist"
-                >
-                  Artist
-                </span>
-              )}
-              {!isCorrect && guess.gameMatch && (
-                <span
-                  className="inline-flex items-center gap-1 text-xs text-blue-400 bg-blue-400/10 px-1.5 py-0.5 rounded"
-                  title="Same Guitar Hero game"
-                >
-                  Game
-                </span>
-              )}
-            </span>
+            {showGame && !isCorrect && guess.game && (
+              <span
+                data-testid="guess-game"
+                className={cn(
+                  "ml-auto text-xs px-1.5 py-0.5 rounded",
+                  guess.gameMatch ? "text-blue-400 bg-blue-400/10" : "text-muted-foreground line-through",
+                )}
+                title={guess.gameMatch ? "Right Guitar Hero game" : "Wrong Guitar Hero game"}
+              >
+                {shortGame(guess.game)}
+              </span>
+            )}
           </div>
         );
       })}
       {guesses.length < maxGuesses && !solved && (
         <div className="text-xs text-muted-foreground text-center">
           {maxGuesses - guesses.length} guesses remaining
-        </div>
-      )}
-      {guesses.length > 0 && guesses.some((g) => g.artistMatch || g.gameMatch) && (
-        <div className="text-xs text-muted-foreground text-center mt-2 flex items-center justify-center gap-3">
-          <span className="flex items-center gap-1">
-            <span className="inline-block w-2 h-2 rounded-full bg-amber-500" /> Same artist
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="inline-block w-2 h-2 rounded-full bg-blue-400" /> Same GH game
-          </span>
         </div>
       )}
     </div>

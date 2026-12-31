@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback } from "react";
-import type { NoteEvent } from "../types";
+import type { BeatLine, NoteEvent } from "../types";
 import { render } from "../lib/renderer/highway";
 import type { RendererState } from "../lib/renderer/types";
 import { DEFAULT_CONFIG } from "../lib/renderer/types";
@@ -7,6 +7,7 @@ import { audioManager } from "../lib/audio/audioManager";
 
 interface ChartHighwayProps {
   notes: NoteEvent[];
+  beats: BeatLine[];
   clipDurationMs: number;
   songStartMs?: number;
   playing: boolean;
@@ -16,6 +17,7 @@ interface ChartHighwayProps {
 
 export default function ChartHighway({
   notes,
+  beats,
   clipDurationMs,
   songStartMs = 0,
   playing,
@@ -25,6 +27,7 @@ export default function ChartHighway({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<RendererState>({
     notes,
+    beats,
     clipDurationMs,
     songStartMs,
     startTime: null,
@@ -36,10 +39,11 @@ export default function ChartHighway({
   // Keep notes and audio state in sync
   useEffect(() => {
     stateRef.current.notes = notes;
+    stateRef.current.beats = beats;
     stateRef.current.clipDurationMs = clipDurationMs;
     stateRef.current.songStartMs = songStartMs;
     stateRef.current.audioEnabled = audioEnabled && !audioManager.isMuted();
-  }, [notes, clipDurationMs, songStartMs, audioEnabled]);
+  }, [notes, beats, clipDurationMs, songStartMs, audioEnabled]);
 
   // Set canvas dimensions once on mount (resizing on every play causes expensive layout reflow)
   useEffect(() => {
@@ -110,6 +114,7 @@ export default function ChartHighway({
     // Render at time 0 to show the initial state of the clip
     const fakeState: RendererState = {
       notes,
+      beats,
       clipDurationMs,
       songStartMs,
       startTime: performance.now(),
@@ -118,7 +123,7 @@ export default function ChartHighway({
       rafId: null,
     };
     render(ctx, fakeState, performance.now());
-  }, [notes, clipDurationMs, songStartMs, playing]);
+  }, [notes, beats, clipDurationMs, songStartMs, playing]);
 
   return (
     <canvas

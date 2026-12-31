@@ -1,4 +1,4 @@
-import type { NoteEvent } from "../../types";
+import type { BeatLine, NoteEvent } from "../../types";
 import type { RendererState, RendererConfig } from "./types";
 import {
   DEFAULT_CONFIG,
@@ -153,20 +153,18 @@ function drawHighwayBackground(
   }
 }
 
+// The beats come from the chart's own tempo map and time signature
 function drawBeatLines(
   ctx: CanvasRenderingContext2D,
+  beats: BeatLine[],
   elapsed: number,
   config: RendererConfig,
 ): void {
-  const beatIntervalMs = 500;
   const lookaheadMs = (config.strikelineY - config.topY) / config.scrollSpeed;
 
-  const firstBeat = Math.floor((elapsed - 200) / beatIntervalMs) * beatIntervalMs;
-  const lastBeat = elapsed + lookaheadMs + 100;
-
-  for (let beatMs = firstBeat; beatMs <= lastBeat; beatMs += beatIntervalMs) {
-    const distanceMs = beatMs - elapsed;
-    if (distanceMs < -50) continue;
+  for (const beat of beats) {
+    const distanceMs = beat.timeMs - elapsed;
+    if (distanceMs < -50 || distanceMs > lookaheadMs) continue;
 
     const rawY = distanceMs * config.scrollSpeed;
     const { screenY, scale } = perspectiveAtRawY(rawY, config);
@@ -176,9 +174,9 @@ function drawBeatLines(
     const left = highwayLeft(scale, config);
     const right = highwayRight(scale, config);
 
-    // Metallic fret wire look
-    ctx.strokeStyle = "rgba(150, 150, 170, 0.12)";
-    ctx.lineWidth = 1.5 * scale;
+    // Metallic fret wire look, heavier on the first beat of a bar
+    ctx.strokeStyle = beat.downbeat ? "rgba(170, 170, 190, 0.3)" : "rgba(150, 150, 170, 0.12)";
+    ctx.lineWidth = (beat.downbeat ? 2.5 : 1.5) * scale;
     ctx.beginPath();
     ctx.moveTo(left, screenY);
     ctx.lineTo(right, screenY);
@@ -484,7 +482,7 @@ export function render(
   drawHighwayBackground(ctx, config);
 
   // Beat lines (scrolling)
-  drawBeatLines(ctx, elapsed, config);
+  drawBeatLines(ctx, state.beats, elapsed, config);
 
   // Determine which lanes have a note at the strikeline (for button glow)
   const activeNotes = new Set<number>();

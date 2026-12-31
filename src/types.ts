@@ -22,8 +22,13 @@ export interface PublicClipData {
   track: TrackName;
   clipStartMs: number;
   clipEndMs: number;
-  tempos: TempoEvent[];
   notes: NoteEvent[];
+  beats: BeatLine[];
+}
+
+export interface BeatLine {
+  timeMs: number;
+  downbeat: boolean; // first beat of a bar
 }
 
 export interface TempoEvent {

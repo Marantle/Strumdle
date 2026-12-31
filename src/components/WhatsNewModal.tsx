@@ -3,12 +3,20 @@ import { Button } from "./ui/button";
 
 // Bump this string whenever new features ship that returning users should know about.
 // Format: "YYYY-MM-DD" matching the deploy date.
-const CURRENT_VERSION = "2026-04-12";
+const CURRENT_VERSION = "2026-12-31";
 
 const WELCOME_KEY = "strumdle-welcome-seen";
 const SEEN_KEY = "strumdle-whats-new-seen";
 
 const UPDATES: { version: string; items: string[] }[] = [
+  {
+    version: "2026-12-31",
+    items: [
+      "Hints! Each wrong guess shows which Guitar Hero game it's from, and a strip crosses out the games you've ruled out. Don't want them? Untick Hints next to the lane instruments.",
+      "Search finds songs by title, artist or game, like \"gh3\" or \"world tour\". Click the search box to see every song.",
+      "The beat lines on the highway now follow each song's own tempo. Before, every song got lines at 120 BPM, so they drifted on faster and slower songs. Thick lines start a bar.",
+    ],
+  },
   {
     version: "2026-04-12",
     items: [

@@ -56,7 +56,6 @@ function generateShareText(
   const rows = guessEntries.map((entry, i) => {
     const isCorrect = result.solved && i === guessEntries.length - 1;
     if (isCorrect) return "\u{1F7E9}";
-    if (entry.artistMatch) return "\u{1F7E8}";
     if (entry.gameMatch) return "\u{1F7E6}";
     return "\u2B1B";
   });

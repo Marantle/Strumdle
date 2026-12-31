@@ -44,7 +44,7 @@ test("full acceptance: mixed outcomes → grid states → back-and-forth navigat
 
   // #1:Fail slow: 6 deliberate wrong guesses
   await page.goto("/1");
-  for (const song of ["Mock Song 2", "Mock Song 3", "Mock Song 4", "Mock Song 5", "Mock Song 2", "Mock Song 3"]) {
+  for (const song of ["Mock Song 2", "Mock Song 3", "Mock Song 4", "Mock Song 5", "Mock Song 6", "Mock Song 7"]) {
     await makeGuess(page, song);
   }
   await expect(page.getByText("Better luck next time")).toBeVisible();

@@ -12,7 +12,7 @@
  */
 
 import type { TrackName } from '../../src/types.ts';
-import type { RawParsedChart } from './chartParser.ts';
+import type { RawParsedChart, TimeSignature } from './chartParser.ts';
 
 // ---------------------------------------------------------------------------
 // MIDI note ranges per difficulty
@@ -107,6 +107,7 @@ interface MidiTempoEvent {
 interface MidiTrack {
   name: string;
   tempos: MidiTempoEvent[];
+  timeSignatures: TimeSignature[];
   noteEvents: MidiNoteEvent[];
 }
 
@@ -150,7 +151,7 @@ function parseMidiFile(buffer: ArrayBuffer): {
     }
 
     const trackEnd = reader.offset + chunkLen;
-    const track: MidiTrack = { name: '', tempos: [], noteEvents: [] };
+    const track: MidiTrack = { name: '', tempos: [], timeSignatures: [], noteEvents: [] };
 
     let tick = 0;
     let runningStatus = 0;
@@ -202,6 +203,11 @@ function parseMidiFile(buffer: ArrayBuffer): {
           const b3 = reader.readUint8();
           const uspq = (b1 << 16) | (b2 << 8) | b3;
           track.tempos.push({ tick, bpm: 60_000_000 / uspq });
+        } else if (metaType === 0x58 && metaLen === 4) {
+          const numerator = reader.readUint8();
+          const exponent = reader.readUint8();
+          reader.skip(2);
+          track.timeSignatures.push({ tick, numerator, denominator: 2 ** exponent });
         } else if (metaType === 0x2F) {
           // End of track
           reader.skip(metaLen);
@@ -261,6 +267,10 @@ export function parseMidi(
     syncTrack.push({ tick: 0, bpm: 120 });
   }
 
+  const timeSignatures = tracks
+    .flatMap((t) => t.timeSignatures)
+    .sort((a, b) => a.tick - b.tick);
+
   // --- Find the instrument track ---
   const instrTrack = tracks.find(
     (t) => t.name.toUpperCase() === mapping.midiTrack.toUpperCase(),
@@ -316,7 +326,7 @@ export function parseMidi(
     song: { title, artist },
     resolution: ticksPerQuarter,
     syncTrack,
-    timeSignatures: [],
+    timeSignatures,
     notes,
   };
 }

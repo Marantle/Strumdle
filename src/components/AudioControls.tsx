@@ -11,6 +11,7 @@ import type { Lane } from "../types";
 
 interface AudioControlsProps {
   disabled?: boolean;
+  children?: React.ReactNode; // extra controls at the end of the row
 }
 
 const LANE_COLORS_CSS = [
@@ -29,7 +30,7 @@ const LANE_DOT_CSS = [
   "bg-orange-500",
 ];
 
-export default function AudioControls({ disabled = false }: AudioControlsProps) {
+export default function AudioControls({ disabled = false, children }: AudioControlsProps) {
   const [muted, setMuted] = useState(audioManager.isMuted());
   const [expanded, setExpanded] = useState(false);
   const [laneSounds, setLaneSounds] = useState<SoundId[]>(audioManager.getLaneSounds());
@@ -98,6 +99,7 @@ export default function AudioControls({ disabled = false }: AudioControlsProps) 
             <span className={`text-xs transition-transform ${expanded ? "rotate-180" : ""}`}>▼</span>
           </Button>
         )}
+        {children}
       </div>
 
       {!muted && expanded && (

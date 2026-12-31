@@ -6,5 +6,5 @@
   "hints": [],
   "maxGuesses": 6,
   "nextChallengeAt": "2020-01-06T01:00:00.000Z",
-  "clip": { "track": "guitar_expert", "clipStartMs": 0, "clipEndMs": 7000, "tempos": [{ "timeMs": 0, "bpm": 120 }], "notes": [] }
+  "clip": { "track": "guitar_expert", "clipStartMs": 0, "clipEndMs": 7000, "beats": [], "notes": [] }
 }

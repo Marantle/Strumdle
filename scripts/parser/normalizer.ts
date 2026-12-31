@@ -5,6 +5,7 @@
 
 import type {
   PublicClipData,
+  BeatLine,
   TempoEvent,
   NoteEvent,
   Lane,
@@ -21,6 +22,7 @@ export interface ParsedChart {
   track: TrackName;
   durationMs: number;
   tempos: TempoEvent[];
+  beats: BeatLine[];
   notes: NoteEvent[];
 }
 
@@ -88,6 +90,10 @@ export function normalize(raw: RawParsedChart, track: TrackName): ParsedChart {
     };
   });
 
+  let lastTick = 0;
+  for (const n of raw.notes) lastTick = Math.max(lastTick, n.tick + n.sustainTicks);
+  const beats = beatGrid(raw, lastTick + resolution * 8);
+
   // Duration is the latest note end or the last note start, whichever is greater
   let durationMs = 0;
   for (const n of notes) {
@@ -100,8 +106,33 @@ export function normalize(raw: RawParsedChart, track: TrackName): ParsedChart {
     track,
     durationMs,
     tempos,
+    beats,
     notes,
   };
+}
+
+/**
+ * One line per beat up to endTick. A beat is one denominator note, so 6/8
+ * gets six lines a bar. Bars restart wherever the time signature changes.
+ */
+function beatGrid(raw: RawParsedChart, endTick: number): BeatLine[] {
+  const { syncTrack, resolution } = raw;
+  const sigs = raw.timeSignatures.length && raw.timeSignatures[0].tick === 0
+    ? raw.timeSignatures
+    : [{ tick: 0, numerator: 4, denominator: 4 }, ...raw.timeSignatures];
+
+  const beats: BeatLine[] = [];
+  sigs.forEach((sig, i) => {
+    const segmentEnd = sigs[i + 1]?.tick ?? endTick;
+    const beatTicks = (resolution * 4) / sig.denominator;
+    for (let n = 0, tick = sig.tick; tick < segmentEnd; n++, tick = sig.tick + n * beatTicks) {
+      beats.push({
+        timeMs: ticksToMs(tick, syncTrack, resolution),
+        downbeat: n % sig.numerator === 0,
+      });
+    }
+  });
+  return beats;
 }
 
 // ---------------------------------------------------------------------------
@@ -128,27 +159,6 @@ export function sliceClip(parsed: ParsedChart, startMs: number): PublicClipData 
 
   const endMs = startMs + CLIP_DURATION_MS;
 
-  // --- Tempos within the clip ---
-  // Find the active tempo at clip start: the last tempo event at or before startMs.
-  let activeTempo: TempoEvent = { timeMs: 0, bpm: 120 };
-  for (const t of parsed.tempos) {
-    if (t.timeMs <= startMs) {
-      activeTempo = t;
-    } else {
-      break; // tempos are sorted by timeMs
-    }
-  }
-
-  // Start with the active tempo shifted to the offset time
-  const clipTempos: TempoEvent[] = [{ timeMs: CLIP_OFFSET_MS, bpm: activeTempo.bpm }];
-
-  // Add any tempo changes that fall strictly within the window
-  for (const t of parsed.tempos) {
-    if (t.timeMs > startMs && t.timeMs < endMs) {
-      clipTempos.push({ timeMs: t.timeMs - startMs + CLIP_OFFSET_MS, bpm: t.bpm });
-    }
-  }
-
   // --- Notes within the clip ---
   const clipNotes: NoteEvent[] = [];
   for (const n of parsed.notes) {
@@ -163,11 +173,15 @@ export function sliceClip(parsed: ParsedChart, startMs: number): PublicClipData 
     }
   }
 
+  const clipBeats = parsed.beats
+    .filter((b) => b.timeMs >= startMs - CLIP_OFFSET_MS && b.timeMs < endMs)
+    .map((b) => ({ timeMs: b.timeMs - startMs + CLIP_OFFSET_MS, downbeat: b.downbeat }));
+
   return {
     track: parsed.track,
     clipStartMs: 0,
     clipEndMs: CLIP_DURATION_MS + CLIP_OFFSET_MS,
-    tempos: clipTempos,
+    beats: clipBeats,
     notes: clipNotes,
   };
 }

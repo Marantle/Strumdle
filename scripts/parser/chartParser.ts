@@ -11,11 +11,17 @@ import type { TrackName } from '../../src/types.ts';
 // Types
 // ---------------------------------------------------------------------------
 
+export interface TimeSignature {
+  tick: number;
+  numerator: number;
+  denominator: number;
+}
+
 export interface RawParsedChart {
   song: { title: string; artist: string; charter?: string; year?: number };
   resolution: number;
   syncTrack: { tick: number; bpm: number }[];
-  timeSignatures: { tick: number; numerator: number }[];
+  timeSignatures: TimeSignature[];
   notes: { tick: number; lane: number; sustainTicks: number }[];
 }
 
@@ -124,10 +130,10 @@ function parseSongSection(lines: string[]): {
  */
 function parseSyncTrack(lines: string[]): {
   syncTrack: { tick: number; bpm: number }[];
-  timeSignatures: { tick: number; numerator: number }[];
+  timeSignatures: TimeSignature[];
 } {
   const syncTrack: { tick: number; bpm: number }[] = [];
-  const timeSignatures: { tick: number; numerator: number }[] = [];
+  const timeSignatures: TimeSignature[] = [];
 
   for (const line of lines) {
     const match = line.match(/^(\d+)\s*=\s*(\w+)\s+(.+)$/);
@@ -142,8 +148,9 @@ function parseSyncTrack(lines: string[]): {
       const bpm = parseInt(rest, 10) / 1000;
       syncTrack.push({ tick, bpm });
     } else if (type === 'TS') {
-      const numerator = parseInt(rest, 10);
-      timeSignatures.push({ tick, numerator });
+      // "TS 6 3" is 6/8, the second number is a power of two and defaults to 2 (quarter notes)
+      const [numerator, exponent = 2] = rest.split(/\s+/).map((n) => parseInt(n, 10));
+      timeSignatures.push({ tick, numerator, denominator: 2 ** exponent });
     }
   }
 
